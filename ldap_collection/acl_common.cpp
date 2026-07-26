@@ -1,22 +1,43 @@
-﻿// Ép buộc dùng ANSI
-#undef UNICODE
+﻿#undef UNICODE
 #undef _UNICODE
 #define _MBCS
 
 #define _CRT_SECURE_NO_WARNINGS
 
-// ============================================================================
-// LINK THƯ VIỆN
-// ============================================================================
 #pragma comment(lib, "advapi32.lib")
 #pragma comment(lib, "rpcrt4.lib")
 #pragma comment(lib, "wldap32.lib")
 
 #include "acl_common.h"
 
-// ============================================================================
-// HÀM TIỆN ÍCH CHUNG
-// ============================================================================
+
+BOOL IsValidSecurityDescriptor(PSECURITY_DESCRIPTOR pSD) {
+    if (!pSD) return FALSE;
+
+    SECURITY_DESCRIPTOR_CONTROL control = 0;
+    DWORD revision = 0;
+    if (!GetSecurityDescriptorControl(pSD, &control, &revision)) {
+        return FALSE;
+    }
+
+    if (revision != 1) {
+        return FALSE;
+    }
+
+    PSID pOwner = NULL;
+    BOOL ownerDefaulted = FALSE;
+    if (!GetSecurityDescriptorOwner(pSD, &pOwner, &ownerDefaulted)) {
+        return FALSE;
+    }
+
+    PSID pGroup = NULL;
+    BOOL groupDefaulted = FALSE;
+    if (!GetSecurityDescriptorGroup(pSD, &pGroup, &groupDefaulted)) {
+        return FALSE;
+    }
+
+    return TRUE;
+}
 
 BOOL IsDCSyncKeyword(const char* str) {
     if (!str || strlen(str) == 0) return FALSE;
@@ -26,10 +47,6 @@ BOOL IsDCSyncKeyword(const char* str) {
     return (strstr(buffer, "dcsync") != NULL ||
         strstr(buffer, "replication-get-changes") != NULL);
 }
-
-// ============================================================================
-// ĐỌC / GHI SECURITY DESCRIPTOR QUA LDAP
-// ============================================================================
 
 BERVAL* ReadSecurityDescriptor(LDAP* ld, const char* objectDN) {
     if (!ld || !objectDN) return NULL;
@@ -107,10 +124,6 @@ BOOL WriteSecurityDescriptor(LDAP* ld, const char* objectDN, BERVAL* sdBerval) {
         return FALSE;
     }
 }
-
-// ============================================================================
-// PHÂN TÍCH SECURITY DESCRIPTOR
-// ============================================================================
 
 PSD_INFO ParseSecurityDescriptor(BYTE* sdBuffer, DWORD sdLength) {
     if (!sdBuffer || sdLength == 0) return NULL;
@@ -219,10 +232,6 @@ void FreeSecurityDescriptorInfo(PSD_INFO sdInfo) {
     free(sdInfo);
 }
 
-// ============================================================================
-// PHÂN TÍCH ACE
-// ============================================================================
-
 BOOL ParseAce(PACE_HEADER aceHeader, PPARSED_ACE_INFO parsedAce) {
     if (!aceHeader || !parsedAce) return FALSE;
 
@@ -275,10 +284,6 @@ PSID GetSidFromAce(PACE_HEADER aceHeader) {
         return (PSID)&pAce->SidStart;
     }
 }
-
-// ============================================================================
-// CHUYỂN ĐỔI TYPE/FLAGS SANG CHUỖI
-// ============================================================================
 
 char* GetAceTypeString(BYTE aceType) {
     switch (aceType) {
@@ -359,10 +364,6 @@ char* GetInheritanceTypeString(BYTE aceFlags) {
 
     return (char*)"None";
 }
-
-// ============================================================================
-// CHUYỂN ĐỔI ACCESS MASK
-// ============================================================================
 
 char* GetAccessMaskString(ACCESS_MASK mask) {
     static char maskBuffer[512];
@@ -461,10 +462,6 @@ BYTE ParseAceFlags(const char* flagsStr) {
 
     return flags;
 }
-
-// ============================================================================
-// TIỆN ÍCH SID
-// ============================================================================
 
 char* SidToString(PSID sid) {
     if (!sid) return NULL;
@@ -590,10 +587,6 @@ PSID GetObjectSid(LDAP* ld, const char* objectDN) {
     return pSid;
 }
 
-// ============================================================================
-// TIỆN ÍCH GUID
-// ============================================================================
-
 BOOL StringToGuid(const char* guidString, GUID* guid) {
     if (!guidString || !guid) return FALSE;
     RPC_STATUS status = UuidFromStringA((RPC_CSTR)guidString, guid);
@@ -706,10 +699,6 @@ char* GetGuidFriendlyName(GUID* guid) {
     return guidStr;
 }
 
-// ============================================================================
-// HIỂN THỊ THÔNG TIN
-// ============================================================================
-
 void PrintSecurityDescriptorInfo(PSD_INFO sdInfo, const char* objectDN, const char* objectSid) {
     if (!sdInfo) return;
 
@@ -805,10 +794,6 @@ void PrintAceInfo(PPARSED_ACE_INFO aceInfo, int index, const char* objectDN, con
     else if (aceInfo->TrusteeSid)
         printf("      SecurityIdentifier      : %s\n", aceInfo->TrusteeSid);
 }
-
-// ============================================================================
-// SỬA ĐỔI ACL - SỬ DỤNG AddAce VỚI 4 THAM SỐ (đúng cú pháp)
-// ============================================================================
 
 PACL CreateNewDaclWithAce(PACL oldDacl, PSID trusteeSid, ACCESS_MASK accessMask,
     BYTE aceType, BYTE aceFlags, GUID* objectTypeGuid, GUID* inheritedObjectTypeGuid) {
@@ -920,12 +905,10 @@ PACL CreateNewDaclWithAce(PACL oldDacl, PSID trusteeSid, ACCESS_MASK accessMask,
         return NULL;
     }
 
-    // Sao chép các ACE cũ
     if (oldDacl && oldAceCount > 0) {
         for (DWORD i = 0; i < oldAceCount; i++) {
             PACE_HEADER pAce = NULL;
             if (GetAce(oldDacl, i, (LPVOID*)&pAce)) {
-                // AddAce với 5 tham số
                 if (!AddAce(newDacl, aclRevision, MAXDWORD, pAce, pAce->AceSize)) {
                     fprintf(stderr, "[-] Failed to copy ACE #%d\n", i);
                 }
@@ -1002,7 +985,6 @@ PACL CreateNewDaclWithoutAces(PACL oldDacl, DWORD* aceIndicesToRemove, DWORD rem
 
         PACE_HEADER pAce = NULL;
         if (GetAce(oldDacl, i, (LPVOID*)&pAce)) {
-            // AddAce với 5 tham số
             if (!AddAce(newDacl, aclRevision, MAXDWORD, pAce, pAce->AceSize)) {
                 fprintf(stderr, "[-] Failed to copy ACE #%d\n", i);
                 free(newDacl);

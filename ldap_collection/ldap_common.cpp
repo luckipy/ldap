@@ -1,30 +1,21 @@
-﻿// Ép buộc dùng ANSI
+﻿// Force use ANSI
 #undef UNICODE
 #undef _UNICODE
 #define _MBCS
 
-// Bỏ qua cảnh báo deprecated
 #define _CRT_SECURE_NO_WARNINGS
 
-// ============================================================================
-// LINK THƯ VIỆN - Giải quyết lỗi unresolved external
-// ============================================================================
 #pragma comment(lib, "wldap32.lib")      // LDAP functions
 #pragma comment(lib, "netapi32.lib")     // DsGetDcNameA, NetApiBufferFree
 #pragma comment(lib, "advapi32.lib")     // ConvertSecurityDescriptorToStringSecurityDescriptorA
 
 #include "ldap_common.h"
 
-// ===========================================================================
-// Hàm gọi lại chứng chỉ SSL – chấp nhận mọi chứng chỉ
-// ===========================================================================
 BOOLEAN ServerCertCallback(PLDAP Connection, PCCERT_CONTEXT pServerCert) {
     return TRUE;
 }
 
-// ===========================================================================
-// Chuyển đổi chuỗi ANSI (UTF-8) sang UTF-16 LE
-// ===========================================================================
+// Convert ANSI (UTF-8) to UTF-16 LE
 wchar_t* CharToWChar(const char* str) {
     if (!str) return NULL;
     int len = MultiByteToWideChar(CP_UTF8, 0, str, -1, NULL, 0);
@@ -35,9 +26,7 @@ wchar_t* CharToWChar(const char* str) {
     return wstr;
 }
 
-// ===========================================================================
-// Chuyển đổi chuỗi UTF-16 LE sang ANSI (UTF-8)
-// ===========================================================================
+// Convert UTF-16 LE to ANSI (UTF-8)
 char* WCharToChar(const wchar_t* wstr) {
     if (!wstr) return NULL;
     int len = WideCharToMultiByte(CP_UTF8, 0, wstr, -1, NULL, 0, NULL, NULL);
@@ -48,18 +37,13 @@ char* WCharToChar(const wchar_t* wstr) {
     return str;
 }
 
-// ===========================================================================
-// Kiểm tra đầu vào: trả về NULL nếu rỗng
-// ===========================================================================
+// check null
 char* ValidateInput(char* input) {
     if (input == NULL) return NULL;
     if (strlen(input) == 0) return NULL;
     return input;
 }
 
-// ===========================================================================
-// Tìm tên Domain Controller (DC) hiện tại
-// ===========================================================================
 char* GetDCHostName() {
     PDOMAIN_CONTROLLER_INFOA pdcInfo = NULL;
     char* dcHostname = NULL;
@@ -86,9 +70,6 @@ char* GetDCHostName() {
     return dcHostname;
 }
 
-// ===========================================================================
-// Xây dựng default naming context từ tên DC
-// ===========================================================================
 char* BuildDefaultNamingContextFromDC(const char* dcHostname) {
     if (!dcHostname || strlen(dcHostname) == 0) return NULL;
     const char* domainStart = strchr(dcHostname, '.');
@@ -120,9 +101,6 @@ char* BuildDefaultNamingContextFromDC(const char* dcHostname) {
     return defaultNC;
 }
 
-// ===========================================================================
-// Khởi tạo kết nối LDAP (hỗ trợ LDAP và LDAPS) - Dùng ANSI version
-// ===========================================================================
 LDAP* InitializeLDAPConnection(const char* dcAddress, BOOL useLdaps, char** outDcHostname) {
     LDAP* pLdap = NULL;
     ULONG result;
@@ -203,9 +181,6 @@ LDAP* InitializeLDAPConnection(const char* dcAddress, BOOL useLdaps, char** outD
     return pLdap;
 }
 
-// ===========================================================================
-// Lấy default naming context từ rootDSE - Dùng ANSI
-// ===========================================================================
 char* GetDefaultNamingContext(LDAP* ld, const char* dcHostname) {
     if (!ld) return NULL;
 
@@ -246,9 +221,6 @@ char* GetDefaultNamingContext(LDAP* ld, const char* dcHostname) {
     return defaultNC;
 }
 
-// ===========================================================================
-// Tìm DN của đối tượng theo sAMAccountName - Dùng ANSI
-// ===========================================================================
 char* FindObjectDN(LDAP* ld, const char* samAccountName, const char* searchBase) {
     if (!ld || !samAccountName) return NULL;
 
@@ -285,9 +257,6 @@ char* FindObjectDN(LDAP* ld, const char* samAccountName, const char* searchBase)
     return objectDN;
 }
 
-// ===========================================================================
-// In lỗi LDAP
-// ===========================================================================
 void PrintLdapError(const char* context, ULONG ldapError) {
     char* msg = ldap_err2stringA(ldapError);
     if (msg)
@@ -296,9 +265,6 @@ void PrintLdapError(const char* context, ULONG ldapError) {
         fprintf(stderr, "[-] %s - LDAP Error: 0x%x\n", context, ldapError);
 }
 
-// ===========================================================================
-// Mã hóa mật khẩu thành UTF‑16 LE có dấu ngoặc kép
-// ===========================================================================
 BERVAL* EncodePassword(const char* password) {
     if (!password || strlen(password) == 0) return NULL;
 
@@ -326,16 +292,10 @@ BERVAL* EncodePassword(const char* password) {
     return berval;
 }
 
-// ===========================================================================
-// Dọn dẹp kết nối LDAP
-// ===========================================================================
 void CleanupLDAP(LDAP* ld) {
     if (ld) ldap_unbind_s(ld);
 }
 
-// ===========================================================================
-// Xây dựng control SD_FLAGS
-// ===========================================================================
 LDAPControlA* BuildSDFlagsControl(DWORD sdFlags, char* buffer, struct berval* bervalStorage) {
     if (!buffer || !bervalStorage) return NULL;
     static LDAPControlA sdFlagsControl;
@@ -358,9 +318,6 @@ LDAPControlA* BuildSDFlagsControl(DWORD sdFlags, char* buffer, struct berval* be
     return &sdFlagsControl;
 }
 
-// ===========================================================================
-// Định dạng GUID nhị phân
-// ===========================================================================
 void FormatGUID(BYTE* guidBytes, char* output) {
     sprintf_s(output, 256,
         "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
@@ -371,9 +328,6 @@ void FormatGUID(BYTE* guidBytes, char* output) {
         guidBytes[10], guidBytes[11], guidBytes[12], guidBytes[13], guidBytes[14], guidBytes[15]);
 }
 
-// ===========================================================================
-// Định dạng SID nhị phân
-// ===========================================================================
 void FormatSID(BYTE* sidBytes, int length, char* output) {
     if (length < 8) {
         sprintf_s(output, 256, "(invalid SID)");
@@ -395,37 +349,61 @@ void FormatSID(BYTE* sidBytes, int length, char* output) {
     }
 }
 
-// ===========================================================================
-// Xây dựng danh sách thuộc tính
-// ===========================================================================
-int BuildAttributeList(char* attributesStr, char** defaultAttrs, int defaultCount,
-    char** attrs, int maxAttrs) {
+int BuildAttributeList(char* attributesStr, char** defaultAttrs, int defaultCount, char** attrs, int maxAttrs) {
     int count = 0;
+
     attrs[count++] = (char*)"sAMAccountName";
 
     if (attributesStr && strlen(attributesStr) > 0) {
+        char* tempStr = _strdup(attributesStr);
+        if (!tempStr) return count;
+
         char* nextToken = NULL;
-        char* token = strtok_s(attributesStr, ",", &nextToken);
+        char* token = strtok_s(tempStr, ",", &nextToken);
+
         while (token != NULL && count < (maxAttrs - 1)) {
+            // Trim spaces
             while (*token == ' ') token++;
-            if (_stricmp(token, "sAMAccountName") != 0)
-                attrs[count++] = token;
+
+            // ignore sAMAccountName because  added before
+            if (_stricmp(token, "sAMAccountName") != 0) {
+                // note: need copy token to new memory
+                char* attrCopy = _strdup(token);
+                if (attrCopy) {
+                    attrs[count++] = attrCopy;
+                }
+            }
+
             token = strtok_s(NULL, ",", &nextToken);
         }
+
+        free(tempStr);
     }
     else if (defaultAttrs) {
-        for (int i = 0; i < defaultCount && count < (maxAttrs - 1); i++)
-            attrs[count++] = defaultAttrs[i];
+        for (int i = 0; i < defaultCount && count < (maxAttrs - 1); i++) {
+            if (_stricmp(defaultAttrs[i], "sAMAccountName") != 0) {
+                attrs[count++] = defaultAttrs[i];
+            }
+        }
     }
 
     attrs[count] = NULL;
+
+    printf("[DEBUG] Final attribute list:\n");
+    for (int i = 0; i < count; i++) {
+        printf("  [%d] '%s'\n", i, attrs[i]);
+    }
+
     return count;
 }
 
-// ===========================================================================
-// Hiển thị giá trị thuộc tính - Dùng ANSI
-// ===========================================================================
 void DisplayAttributeValue(LDAP* ld, LDAPMessage* entry, const char* attrName) {
+    printf("[DEBUG] DisplayAttributeValue called for: %s\n", attrName);
+    if (!ld || !entry || !attrName) {
+        printf("%s: <invalid>\n", attrName ? attrName : "NULL");
+        return;
+    }
+
     BOOL isBinary = (_stricmp(attrName, "objectGUID") == 0 ||
         _stricmp(attrName, "objectSid") == 0 ||
         _stricmp(attrName, "objectSID") == 0 ||
@@ -433,42 +411,51 @@ void DisplayAttributeValue(LDAP* ld, LDAPMessage* entry, const char* attrName) {
 
     if (isBinary) {
         struct berval** bvalues = ldap_get_values_len(ld, entry, (char*)attrName);
+
         if (bvalues && bvalues[0]) {
-            for (int j = 0; bvalues[j] != NULL; j++) {
-                char formatted[256];
-                if (_stricmp(attrName, "objectGUID") == 0) {
-                    FormatGUID((BYTE*)bvalues[j]->bv_val, formatted);
-                    printf("%s: %s\n", attrName, formatted);
+            if (_stricmp(attrName, "ntSecurityDescriptor") == 0) {
+                LPSTR sddlString = NULL;
+                ULONG sddlLen = 0;
+
+                if (ConvertSecurityDescriptorToStringSecurityDescriptorA(
+                    (PSECURITY_DESCRIPTOR)bvalues[0]->bv_val,
+                    1,
+                    OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION |
+                    DACL_SECURITY_INFORMATION | SACL_SECURITY_INFORMATION,
+                    &sddlString,
+                    &sddlLen)) {
+                    printf("%s: %s\n", attrName, sddlString);
+                    LocalFree(sddlString);
                 }
-                else if (_stricmp(attrName, "objectSid") == 0 ||
-                    _stricmp(attrName, "objectSID") == 0) {
-                    FormatSID((BYTE*)bvalues[j]->bv_val, bvalues[j]->bv_len, formatted);
-                    printf("%s: %s\n", attrName, formatted);
+                else {
+                    printf("%s (hex, %d bytes): ", attrName, bvalues[0]->bv_len);
+                    int displayLen = bvalues[0]->bv_len < 32 ? bvalues[0]->bv_len : 32;
+                    for (int i = 0; i < displayLen; i++) {
+                        printf("%02x", (BYTE)bvalues[0]->bv_val[i]);
+                    }
+                    if (bvalues[0]->bv_len > 32) printf("...");
+                    printf("\n");
                 }
-                else if (_stricmp(attrName, "ntSecurityDescriptor") == 0) {
-                    LPSTR sddl = NULL;
-                    ULONG sddlLen = 0;
-                    if (ConvertSecurityDescriptorToStringSecurityDescriptorA(
-                        (PSECURITY_DESCRIPTOR)bvalues[j]->bv_val,
-                        1,
-                        OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION |
-                        DACL_SECURITY_INFORMATION | SACL_SECURITY_INFORMATION,
-                        &sddl, &sddlLen)) {
-                        printf("%s: %s\n", attrName, sddl);
-                        LocalFree(sddl);
-                    }
-                    else {
-                        int displayLen = bvalues[j]->bv_len < 32 ? bvalues[j]->bv_len : 32;
-                        char hex[256] = { 0 };
-                        int pos = 0;
-                        for (int k = 0; k < displayLen && pos < sizeof(hex) - 3; k++)
-                            pos += snprintf(hex + pos, sizeof(hex) - pos, "%02x",
-                                (BYTE)bvalues[j]->bv_val[k]);
-                        if (bvalues[j]->bv_len > displayLen)
-                            snprintf(hex + pos, sizeof(hex) - pos, "... (%d bytes total)",
-                                bvalues[j]->bv_len);
-                        printf("%s: %s\n", attrName, hex);
-                    }
+            }
+            else if (_stricmp(attrName, "objectGUID") == 0) {
+                if (bvalues[0]->bv_len >= 16) {
+                    char guidStr[64];
+                    FormatGUID((BYTE*)bvalues[0]->bv_val, guidStr);
+                    printf("%s: %s\n", attrName, guidStr);
+                }
+                else {
+                    printf("%s: <invalid GUID length: %d>\n", attrName, bvalues[0]->bv_len);
+                }
+            }
+            else if (_stricmp(attrName, "objectSid") == 0 ||
+                _stricmp(attrName, "objectSID") == 0) {
+                if (bvalues[0]->bv_len >= 8) {
+                    char sidStr[256];
+                    FormatSID((BYTE*)bvalues[0]->bv_val, bvalues[0]->bv_len, sidStr);
+                    printf("%s: %s\n", attrName, sidStr);
+                }
+                else {
+                    printf("%s: <invalid SID length: %d>\n", attrName, bvalues[0]->bv_len);
                 }
             }
             ldap_value_free_len(bvalues);
@@ -479,10 +466,14 @@ void DisplayAttributeValue(LDAP* ld, LDAPMessage* entry, const char* attrName) {
     }
     else {
         char** values = ldap_get_valuesA(ld, entry, (char*)attrName);
-        if (values && values[0]) {
+
+        if (values != NULL && values[0] != NULL) {
             printf("%s: %s\n", attrName, values[0]);
-            for (int j = 1; values[j] != NULL; j++)
+
+            for (int j = 1; values[j] != NULL; j++) {
                 printf("%s: %s\n", attrName, values[j]);
+            }
+
             ldap_value_freeA(values);
         }
         else {

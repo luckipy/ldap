@@ -1,7 +1,6 @@
 ﻿#ifndef LDAP_COMMON_H
 #define LDAP_COMMON_H
 
-// Ép buộc dùng ANSI (Multi-byte) thay vì Unicode
 #undef UNICODE
 #undef _UNICODE
 #define _MBCS
@@ -17,9 +16,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// ============================================================================
-// TỰ ĐỊNH NGHĨA CẤU TRÚC CHO DC DISCOVERY (tránh phụ thuộc vào ntdsapi.h)
-// ============================================================================
 typedef struct _DOMAIN_CONTROLLER_INFOA {
     LPSTR DomainControllerName;
     LPSTR DomainControllerAddress;
@@ -32,9 +28,6 @@ typedef struct _DOMAIN_CONTROLLER_INFOA {
     LPSTR ClientSiteName;
 } DOMAIN_CONTROLLER_INFOA, * PDOMAIN_CONTROLLER_INFOA;
 
-// ============================================================================
-// KHAI BÁO HÀM TỪ NETAPI32.DLL - Dùng __declspec(dllimport) để link đúng
-// ============================================================================
 extern "C" {
     __declspec(dllimport) DWORD WINAPI DsGetDcNameA(
         LPCSTR ComputerName,
@@ -48,7 +41,6 @@ extern "C" {
     __declspec(dllimport) DWORD WINAPI NetApiBufferFree(LPVOID Buffer);
 }
 
-// Định nghĩa các hằng số LDAP thiếu
 #ifndef LDAP_OPT_SSL
 #define LDAP_OPT_SSL                   0x0a
 #endif
@@ -74,7 +66,6 @@ extern "C" {
 #define LDAP_SERVER_SD_FLAGS_OID       "1.2.840.113556.1.4.801"
 #endif
 
-// Định nghĩa UAC flags nếu SDK không có
 #ifndef UF_SCRIPT
 #define UF_SCRIPT                           0x00000001
 #define UF_ACCOUNTDISABLE                   0x00000002
@@ -101,7 +92,6 @@ extern "C" {
 #define UF_PARTIAL_SECRETS_ACCOUNT          0x04000000
 #endif
 
-// Khai báo hàm với extern "C" để tránh C++ name mangling
 #ifdef __cplusplus
 extern "C" {
 #endif

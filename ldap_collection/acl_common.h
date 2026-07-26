@@ -1,7 +1,6 @@
 ﻿#ifndef ACL_COMMON_H
 #define ACL_COMMON_H
 
-// Ép buộc dùng ANSI
 #undef UNICODE
 #undef _UNICODE
 #define _MBCS
@@ -18,9 +17,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// ============================================================================
-// CÁC HẰNG SỐ CẦN THIẾT (nếu SDK thiếu)
-// ============================================================================
 
 // ACL Revision
 #ifndef ACL_REVISION
@@ -80,28 +76,20 @@
 #define ACE_INHERITED_OBJECT_TYPE_PRESENT 0x00000002
 #endif
 
-// ============================================================================
-// CẤU TRÚC DỮ LIỆU (KHÔNG redefine các struct đã có trong windows.h)
-// ============================================================================
 
-// Sử dụng các định nghĩa có sẵn từ windows.h: ACE_HEADER, ACCESS_ALLOWED_ACE, ACCESS_ALLOWED_OBJECT_ACE
-// KHÔNG định nghĩa lại chúng
-
-// Thông tin ACE đã phân tích
 typedef struct _PARSED_ACE_INFO {
     BYTE AceType;
     BYTE AceFlags;
     ACCESS_MASK Mask;
-    char* TrusteeSid;          // chuỗi SID
-    char* TrusteeName;         // tên đã giải (nếu có)
+    char* TrusteeSid;
+    char* TrusteeName; 
     BOOL IsObjectAce;
-    GUID ObjectType;           // có hiệu lực nếu IsObjectAce && HasObjectType
-    GUID InheritedObjectType;  // có hiệu lực nếu IsObjectAce && HasInheritedObjectType
+    GUID ObjectType;  
+    GUID InheritedObjectType; 
     BOOL HasObjectType;
     BOOL HasInheritedObjectType;
 } PARSED_ACE_INFO, * PPARSED_ACE_INFO;
 
-// Thông tin Security Descriptor
 typedef struct _SD_INFO {
     char* OwnerSid;
     char* OwnerName;
@@ -116,26 +104,19 @@ typedef struct _SD_INFO {
     PARSED_ACE_INFO* SaclAces;
 } SD_INFO, * PSD_INFO;
 
-// ============================================================================
-// KHAI BÁO HÀM
-// ============================================================================
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-    // Hàm tiện ích
     BOOL IsDCSyncKeyword(const char* str);
 
-    // Đọc/ghi Security Descriptor qua LDAP
     BERVAL* ReadSecurityDescriptor(LDAP* ld, const char* objectDN);
     BOOL WriteSecurityDescriptor(LDAP* ld, const char* objectDN, BERVAL* sdBerval);
 
-    // Phân tích Security Descriptor
     PSD_INFO ParseSecurityDescriptor(BYTE* sdBuffer, DWORD sdLength);
     void FreeSecurityDescriptorInfo(PSD_INFO sdInfo);
 
-    // Phân tích ACE
     BOOL ParseAce(PACE_HEADER aceHeader, PPARSED_ACE_INFO parsedAce);
     char* GetAceTypeString(BYTE aceType);
     char* GetAceFlagsString(BYTE aceFlags);
@@ -145,31 +126,28 @@ extern "C" {
     BYTE ParseAceFlags(const char* flagsStr);
     char* GetInheritanceTypeString(BYTE aceFlags);
 
-    // Tiện ích SID
     char* SidToString(PSID sid);
     PSID StringToSid(const char* sidString);
     char* ResolveSidToName(LDAP* ld, const char* sidString, const char* defaultNC);
     PSID GetSidFromAce(PACE_HEADER aceHeader);
     PSID GetObjectSid(LDAP* ld, const char* objectDN);
 
-    // Tiện ích GUID
     BOOL StringToGuid(const char* guidString, GUID* guid);
     char* GuidToString(GUID* guid);
     char* GetGuidFriendlyName(GUID* guid);
 
-    // Hiển thị thông tin
     void PrintSecurityDescriptorInfo(PSD_INFO sdInfo, const char* objectDN, const char* objectSid);
     void PrintAceInfo(PPARSED_ACE_INFO aceInfo, int index, const char* objectDN, const char* objectSid);
 
-    // Sửa đổi ACL
     PACL CreateNewDaclWithAce(PACL oldDacl, PSID trusteeSid, ACCESS_MASK accessMask,
         BYTE aceType, BYTE aceFlags, GUID* objectTypeGuid, GUID* inheritedObjectTypeGuid);
     PACL CreateNewDaclWithoutAces(PACL oldDacl, DWORD* aceIndicesToRemove, DWORD removeCount);
     BERVAL* ConvertSecurityDescriptorToBerval(PSECURITY_DESCRIPTOR pSD);
     PSECURITY_DESCRIPTOR ConvertBervalToSecurityDescriptor(BERVAL* sdBerval);
 
-    // Hàm BuildSDFlagsControl được định nghĩa trong ldap_common
     LDAPControlA* BuildSDFlagsControl(DWORD sdFlags, char* buffer, struct berval* bervalStorage);
+
+    BOOL IsValidSecurityDescriptor(PSECURITY_DESCRIPTOR pSD);
 
 #ifdef __cplusplus
 }
